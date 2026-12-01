@@ -95,8 +95,6 @@ app.use(
   })
 );
 
-
-
 app.use(cors({ origin: process.env.FRONTEND_ORIGIN || false }));
 app.use(express.json());
 app.use(cookieParser());
@@ -559,12 +557,13 @@ app.post("/submitSurvey/personal", async (req, res) => {
       });
     }
 
-    const { data: assignment, error: assignmentError } = await supabaseServiceClient
-      .from("user_surveys")
-      .select("survey_id")
-      .eq("user_id", user.id)
-      .eq("survey_id", surveyID)
-      .maybeSingle();
+    const { data: assignment, error: assignmentError } =
+      await supabaseServiceClient
+        .from("user_surveys")
+        .select("survey_id")
+        .eq("user_id", user.id)
+        .eq("survey_id", surveyID)
+        .maybeSingle();
 
     if (assignmentError || !assignment) {
       return res.status(403).json({
@@ -908,8 +907,6 @@ app.post("/saveSurvey", requireAdmin, async (req, res) => {
 
     const surveyID = generateSurveyID();
 
-    
-
     const { error } = await supabaseServiceClient.from("surveys").insert({
       survey_id: surveyID,
       title: surveyName,
@@ -1037,6 +1034,169 @@ app.get("/admin/loadSurveys", requireAdmin, async (req, res) => {
     res.status(500).json({
       message: "Internal server error",
     });
+  }
+});
+
+// ---------- Admin results (aggregate only; no individual identities) ----------
+function emptyCounts(numberOfOptions) {
+  const counts = {};
+  for (let o = 1; o <= numberOfOptions; o++) counts[o] = 0;
+  return counts;
+}
+
+function summarizeCounts(counts) {
+  let total = 0;
+  let sum = 0;
+  for (const [answer, n] of Object.entries(counts)) {
+    total += n;
+    sum += Number(answer) * n;
+  }
+  return { counts, total, average: total ? sum / total : null };
+}
+
+function buildSurveyResults(survey, rows) {
+  const questions = (survey.questions || []).map((q, i) => {
+    const key = `question_${i + 1}`;
+    const maxOption = Number(q.numberOfOptions) || 0;
+    const selfCounts = emptyCounts(maxOption);
+    const peerCounts = emptyCounts(maxOption);
+
+    for (const row of rows) {
+      const own = Number(row.OriginalUserAnswers?.[key]);
+      if (Number.isInteger(own) && own >= 1 && own <= maxOption) {
+        selfCounts[own]++;
+      }
+      const aggregate = row.AggregateInviteeAnswers?.[key] || {};
+      for (const [answer, n] of Object.entries(aggregate)) {
+        const a = Number(answer);
+        if (Number.isInteger(a) && a >= 1 && a <= maxOption) {
+          peerCounts[a] += Number(n) || 0;
+        }
+      }
+    }
+
+    return {
+      number: i + 1,
+      questionText: q.questionText,
+      numberOfOptions: maxOption,
+      self: summarizeCounts(selfCounts),
+      peer: summarizeCounts(peerCounts),
+    };
+  });
+
+  return {
+    surveyID: survey.survey_id,
+    title: survey.title,
+    participants: rows.length,
+    questions,
+  };
+}
+
+// List of surveys with how many people have submitted
+app.get("/admin/resultsData", requireAdmin, async (req, res) => {
+  try {
+    const { data: surveys, error: surveyError } = await supabaseServiceClient
+      .from("surveys")
+      .select("survey_id, title, questions");
+    if (surveyError) throw surveyError;
+
+    const { data: responses, error: responseError } =
+      await supabaseServiceClient.from("survey_responses").select("SurveyID");
+    if (responseError) throw responseError;
+
+    const counts = {};
+    for (const r of responses) {
+      counts[r.SurveyID] = (counts[r.SurveyID] || 0) + 1;
+    }
+
+    res.json(
+      surveys.map((s) => ({
+        surveyID: s.survey_id,
+        title: s.title,
+        questionCount: (s.questions || []).length,
+        participants: counts[s.survey_id] || 0,
+      }))
+    );
+  } catch (error) {
+    console.error("Admin results list error:", error);
+    res.status(500).json({ message: "Failed to load results." });
+  }
+});
+
+async function loadSurveyResults(surveyID) {
+  const { data: survey, error: surveyError } = await supabaseServiceClient
+    .from("surveys")
+    .select("survey_id, title, questions")
+    .eq("survey_id", surveyID)
+    .maybeSingle();
+  if (surveyError) throw surveyError;
+  if (!survey) return null;
+
+  const { data: rows, error: rowsError } = await supabaseServiceClient
+    .from("survey_responses")
+    .select("OriginalUserAnswers, AggregateInviteeAnswers")
+    .eq("SurveyID", surveyID);
+  if (rowsError) throw rowsError;
+
+  return buildSurveyResults(survey, rows);
+}
+
+app.get("/admin/resultsData/:surveyID", requireAdmin, async (req, res) => {
+  try {
+    const results = await loadSurveyResults(req.params.surveyID);
+    if (!results) return res.status(404).json({ message: "Survey not found." });
+    res.json(results);
+  } catch (error) {
+    console.error("Admin results error:", error);
+    res.status(500).json({ message: "Failed to load results." });
+  }
+});
+
+app.get("/admin/resultsData/:surveyID/csv", requireAdmin, async (req, res) => {
+  try {
+    const results = await loadSurveyResults(req.params.surveyID);
+    if (!results) return res.status(404).json({ message: "Survey not found." });
+
+    // One row per question per answer option
+    const rows = [
+      [
+        "Survey",
+        "Question #",
+        "Question",
+        "Answer",
+        "Self Count",
+        "Peer Count",
+      ],
+    ];
+    for (const q of results.questions) {
+      for (const answer of Object.keys(q.self.counts)) {
+        rows.push([
+          results.title,
+          q.number,
+          q.questionText,
+          answer,
+          q.self.counts[answer],
+          q.peer.counts[answer],
+        ]);
+      }
+    }
+
+    const csv =
+      "\uFEFF" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
+    const safeName =
+      (results.title || "survey")
+        .replace(/[^a-z0-9]+/gi, "_")
+        .replace(/^_+|_+$/g, "") || "survey";
+
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${safeName}_admin_results.csv"`
+    );
+    res.send(csv);
+  } catch (error) {
+    console.error("Admin results CSV error:", error);
+    res.status(500).json({ message: "Failed to export results." });
   }
 });
 
@@ -1189,7 +1349,9 @@ app.get("/user/loadSurveys2", async (req, res) => {
         return {
           surveyID: survey.SurveyID,
           inviterEmail:
-          inviterError || !inviter?.user ? "Unknown user" : inviter.user.email,
+            inviterError || !inviter?.user
+              ? "Unknown user"
+              : inviter.user.email,
         };
       })
     );
@@ -1259,7 +1421,7 @@ app.post("/admin/invite", requireAdmin, async (req, res) => {
     recipientID = await findUserIDByEmail(email);
   } catch (lookupError) {
     console.error("Supabase error:", lookupError.message);
-    return res.status(500).json({ error: "Failed to look up user."});
+    return res.status(500).json({ error: "Failed to look up user." });
   }
   if (!recipientID) {
     return res.status(404).json({ error: "Recipient not found" });
@@ -1443,7 +1605,8 @@ app.post("/user/loadInviteesTab", async (req, res) => {
       const { data, error } =
         await supabaseServiceClient.auth.admin.getUserById(inviteeId);
 
-      inviteeEmails[inviteeId] = error || !data?.user ? "Unknown user" : data.user.email;
+      inviteeEmails[inviteeId] =
+        error || !data?.user ? "Unknown user" : data.user.email;
     }
 
     const processedSurveys = surveys.map((survey) => {

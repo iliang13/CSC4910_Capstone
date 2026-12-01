@@ -647,8 +647,8 @@ main {
 }
 
 .horizontalLeftDiv img {
-  position: static;      /* cancels the header img rule */
-  transform: none;       /* cancels its translateY too */
+  position: static; /* cancels the header img rule */
+  transform: none; /* cancels its translateY too */
   height: 50px;
 }
 
@@ -663,4 +663,117 @@ main {
 .verticalLeftDiv h1 {
   margin: 0;
   line-height: 1;
+}
+
+.resultsPage {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 20px;
+  color: white;
+}
+
+.resultsHeading {
+  margin: 0 0 5px 0;
+}
+
+.resultsNote {
+  margin: 0 0 15px 0;
+  opacity: 0.8;
+}
+
+.resultsControls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+}
+
+.resultsControls select {
+  flex: 1 1 300px;
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.resultsControls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.resultsSummary {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.resultsStatCard {
+  background-color: var(--color-button-bg);
+  border: 2px solid var(--color-accent);
+  border-radius: 10px;
+  padding: 15px 25px;
+  text-align: center;
+}
+
+.resultsStatValue {
+  font-size: 2rem;
+  font-weight: bold;
+}
+
+.resultsQuestionCard {
+  background-color: var(--color-secondary-background);
+  border: 1px solid var(--color-accent);
+  border-radius: 10px;
+  padding: 15px 20px;
+  margin-bottom: 15px;
+}
+
+.resultsQuestionTitle {
+  margin: 0 0 10px 0;
+}
+
+.resultsColumns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.resultsColumnTitle {
+  margin: 0;
+}
+
+.resultsColumnMeta {
+  margin: 2px 0 8px 0;
+  opacity: 0.8;
+  font-size: 0.9rem;
+}
+
+.resultsBarRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.resultsBarLabel {
+  width: 20px;
+  text-align: right;
+}
+
+.resultsBarTrack {
+  flex: 1;
+  height: 16px;
+  background-color: var(--color-background);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.resultsBarFill {
+  height: 100%;
+  background-color: var(--color-accent);
+  border-radius: 4px;
+}
+
+.resultsBarCount {
+  width: 80px;
 }
