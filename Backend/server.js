@@ -142,7 +142,7 @@ app.use((req, res, next) => {
 
 app.use(express.static(path.join(__dirname, "..", "Frontend")));
 
-app.get("/testSurvey/:id", async (req, res) => {
+app.get("/testSurvey/:id", requireAdmin, async (req, res) => {
   try {
     const { data, error } = await supabaseServiceClient
       .from("surveys")

@@ -73,7 +73,7 @@
     clearResults();
 
     summaryDiv.appendChild(
-      statCard("People who completed it", results.participants)
+      statCard("Users have completed this survey", results.participants)
     );
     summaryDiv.appendChild(statCard("Questions", results.questions.length));
 
