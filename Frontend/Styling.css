@@ -883,3 +883,529 @@ main {
 .loginCard .secondaryBtn:hover {
   background-color: rgba(230, 180, 40, 0.15);
 }
+
+.surveysPage {
+  --sv-bg: #1f232d;
+  --sv-surface: #292f3e;
+  --sv-surface-hover: #2f3647;
+  --sv-line: #3b445a;
+  --sv-text: #f1f3f8;
+  --sv-muted: #9ea8bf;
+  --sv-gold: #e6b428;
+  --sv-gold-dim: rgba(230, 180, 40, 0.16);
+  --sv-done: #5fc9a4;
+  --sv-done-dim: rgba(95, 201, 164, 0.16);
+  --sv-danger: #ff8a80;
+
+  font-family: "Instrument Sans", "Segoe UI", system-ui, -apple-system,
+    sans-serif;
+  color: var(--sv-text);
+}
+
+.surveysPage main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 28px 24px 8px;
+}
+
+.surveysPage .surveyToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.surveysPage #surveySearch {
+  flex: 1 1 280px;
+  max-width: 460px;
+  width: auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px 14px 12px 42px;
+  border: 1px solid var(--sv-line);
+  border-radius: 10px;
+  background: var(--sv-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%239ea8bf' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
+    no-repeat 14px center;
+  color: var(--sv-text);
+  font: inherit;
+  font-size: 15px;
+}
+
+.surveysPage #surveySearch::placeholder {
+  color: var(--sv-muted);
+}
+
+.surveysPage #surveySearch:focus-visible {
+  outline: 2px solid var(--sv-gold);
+  outline-offset: 2px;
+}
+
+.surveysPage .my-div {
+  padding: 0;
+  background: none;
+}
+
+.surveysPage .contentContainer,
+.surveysPage .surveysDisplayDiv {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+
+.surveysPage .contentContainer:hover,
+.surveysPage .surveysDisplayDiv:hover {
+  background: none;
+}
+
+.surveysPage
+  #displaySurveyAccessButtons.contentContainer:has(.surveysDisplayDiv) {
+  gap: 40px;
+}
+
+.surveysPage #surveySearchEmpty {
+  margin: 0 0 16px;
+  color: var(--sv-muted);
+}
+
+.surveysPage #surveySearchEmpty:empty {
+  display: none;
+}
+
+.surveysPage #loadingOverlay {
+  color: var(--sv-muted);
+}
+
+/* ---------- section header (collapsible) ---------- */
+
+.surveysPage .sectionHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 4px;
+  padding: 6px 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.surveysPage .sectionHead:focus-visible {
+  outline: 2px solid var(--sv-gold);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.surveysPage .sectionHead::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--sv-muted);
+  border-bottom: 2px solid var(--sv-muted);
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 0.2s;
+}
+
+.surveysPage .surveysDisplayDiv.collapsed .sectionHead::before {
+  transform: rotate(-45deg);
+}
+
+.surveysPage .surveysDisplayDiv h2 {
+  width: auto;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-align: left;
+}
+
+.surveysPage .sectionProgress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  color: var(--sv-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.surveysPage .progressTicks {
+  display: flex;
+  gap: 3px;
+}
+
+.surveysPage .progressTicks i {
+  width: 14px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--sv-line);
+}
+
+.surveysPage .progressTicks i.done {
+  background: var(--sv-done);
+}
+
+.surveysPage .sectionEmpty {
+  margin: 0;
+  padding: 18px 20px;
+  border: 1px dashed var(--sv-line);
+  border-radius: 12px;
+  color: var(--sv-muted);
+  line-height: 1.5;
+}
+
+/* ---------- survey card ---------- */
+
+.surveysPage .SurveyAccessDiv {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 18px 20px 18px 26px;
+  overflow: visible;
+  border: 1px solid var(--sv-line);
+  border-radius: 12px;
+  background: var(--sv-surface);
+  color: var(--sv-text);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.surveysPage .SurveyAccessDiv::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--sv-gold);
+}
+
+.surveysPage .SurveyAccessDiv[data-answered="true"]::before {
+  background: var(--sv-done);
+}
+
+.surveysPage .SurveyAccessDiv.isAdmin::before {
+  background: var(--sv-line);
+}
+
+.surveysPage .SurveyAccessDiv:hover {
+  border-color: #56627f;
+  background: var(--sv-surface-hover);
+}
+
+.surveysPage .surveyInfo {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.surveysPage .surveyTitle {
+  display: block;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.surveysPage .surveyInvitedBy {
+  display: block;
+  margin-top: -4px;
+  color: var(--sv-muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.surveysPage .surveyMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.surveysPage .surveyId {
+  color: var(--sv-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.surveysPage .statusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: var(--sv-gold-dim);
+  color: var(--sv-gold);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.surveysPage .statusChip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.surveysPage .statusChip.isDone {
+  background: var(--sv-done-dim);
+  color: var(--sv-done);
+}
+
+.surveysPage .surveyActions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.surveysPage .SurveyAccessDiv button,
+.surveysPage .surveyToolbar button,
+.surveysPage .inviteCodesDropdown summary {
+  width: auto;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 9px 16px;
+  border: 1px solid var(--sv-line);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--sv-text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: none;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.surveysPage .SurveyAccessDiv button:hover,
+.surveysPage .inviteCodesDropdown summary:hover {
+  border-color: var(--sv-muted);
+  background: rgba(255, 255, 255, 0.06);
+  transform: none;
+}
+
+.surveysPage .SurveyAccessDiv button:active {
+  transform: none;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.surveysPage .SurveyAccessDiv button.primaryAction,
+.surveysPage .surveyToolbar button.primaryAction {
+  border-color: var(--sv-gold);
+  background: var(--sv-gold);
+  color: #1f232d;
+}
+
+.surveysPage .SurveyAccessDiv button.primaryAction:hover,
+.surveysPage .surveyToolbar button.primaryAction:hover {
+  border-color: #f2c94c;
+  background: #f2c94c;
+}
+
+.surveysPage .SurveyAccessDiv button.dangerAction {
+  color: var(--sv-danger);
+}
+
+.surveysPage .SurveyAccessDiv button.dangerAction:hover {
+  border-color: var(--sv-danger);
+  background: rgba(255, 138, 128, 0.1);
+}
+
+.surveysPage .SurveyAccessDiv button:focus-visible,
+.surveysPage .surveyToolbar button:focus-visible,
+.surveysPage .inviteCodesDropdown summary:focus-visible,
+.surveysPage .surveyPopup button:focus-visible {
+  outline: 2px solid var(--sv-gold);
+  outline-offset: 2px;
+}
+
+.surveysPage .SurveyAccessDiv button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.surveysPage .inviteCodesDropdown {
+  position: relative;
+  width: auto;
+}
+
+.surveysPage .inviteCodesDropdown summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.surveysPage .inviteCodesDropdown summary::-webkit-details-marker {
+  display: none;
+}
+
+.surveysPage .inviteCodesDropdown summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translate(-1px, -1px);
+  transition: transform 0.15s;
+}
+
+.surveysPage .inviteCodesDropdown[open] summary {
+  border-color: var(--sv-muted);
+  border-radius: 9px;
+}
+
+.surveysPage .inviteCodesDropdown[open] summary::after {
+  transform: rotate(-135deg) translate(-1px, -1px);
+}
+
+.surveysPage .inviteCodesMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: auto;
+  z-index: 10;
+  min-width: 260px;
+  align-items: stretch;
+  padding: 8px;
+  border: 1px solid var(--sv-line);
+  border-radius: 10px;
+  background: #1a1e28;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  text-align: left;
+}
+
+.surveysPage .inviteCodesMenu p {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+}
+
+.surveysPage .inviteCodesMenu p:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.surveysPage .inviteCodesMenu p.noCodes {
+  background: none;
+  color: var(--sv-muted);
+  font-family: inherit;
+  letter-spacing: 0;
+}
+
+.surveysPage .inviteCodesMenu > button {
+  width: 100%;
+  margin-top: 6px;
+  text-decoration: none;
+}
+
+.surveysPage .surveyPopup {
+  align-items: stretch;
+  gap: 12px;
+  width: clamp(280px, 30vw, 420px);
+  padding: 22px;
+  border: 1px solid var(--sv-line);
+  border-radius: 14px;
+  background: #1a1e28;
+  color: var(--sv-text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  font-family: inherit;
+}
+
+.surveysPage .surveyPopup h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.surveysPage .surveyPopup label {
+  color: var(--sv-muted);
+  font-size: 0.875rem;
+}
+
+.surveysPage .surveyPopup input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 11px 12px;
+  border: 1px solid var(--sv-line);
+  border-radius: 8px;
+  background: var(--sv-surface);
+  color: var(--sv-text);
+  font: inherit;
+}
+
+.surveysPage .surveyPopup input:focus-visible {
+  outline: 2px solid var(--sv-gold);
+  outline-offset: 1px;
+}
+
+.surveysPage .surveyPopup button {
+  width: 100%;
+  padding: 11px;
+  border: none;
+  border-radius: 9px;
+  background: var(--sv-gold);
+  color: #1f232d;
+  font: inherit;
+  font-weight: 650;
+  box-shadow: none;
+}
+
+.surveysPage .surveyPopup button:hover {
+  background: #f2c94c;
+  transform: none;
+}
+
+@media (max-width: 640px) {
+  .surveysPage main {
+    padding: 20px 16px 8px;
+  }
+
+  .surveysPage .surveyActions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .surveysPage .inviteCodesMenu {
+    right: auto;
+    left: 0;
+  }
+
+  .surveysPage .sectionProgress .progressTicks {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surveysPage * {
+    transition: none !important;
+  }
+}
+
+.surveysPage [hidden] {
+  display: none !important;
+}

@@ -1,86 +1,102 @@
-
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DataPulse360 - Surveys</title>
-    <link rel="stylesheet" href="../Styling.css">
+    <link rel="stylesheet" href="../Styling.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
+  </head>
 
-<body>
-
-  
-  
+  <body class="surveysPage">
     <header>
-        <img src="../images/logo.png" alt="DataPulse360 Logo">
-        <h1>DataPulse360 Merrimack</h1>
+      <img src="../images/logo.png" alt="DataPulse360 Logo" />
+      <h1>DataPulse360 Merrimack</h1>
     </header>
 
     <div id="buttonSection">
-        <button id="home">Home</button>
-        <button id="SurveysBtn">View Surveys</button>
-        <button id="InvitesBtn">Invitee Status</button>
-        <button id="PersonalResults">Personal Results</button>
-        <button id="signIn">Sign In</button>
-        <button id="signOut" type="button" hidden>Sign Out</button>
+      <button id="home">Home</button>
+      <button id="SurveysBtn">View Surveys</button>
+      <button id="InvitesBtn">Invitee Status</button>
+      <button id="PersonalResults">Personal Results</button>
+      <button id="signIn">Sign In</button>
+      <button id="signOut" type="button" hidden>Sign Out</button>
     </div>
 
     <main>
+      <div class="surveyToolbar">
         <input
-        type="text"
-        id="surveySearch"
-        placeholder="Search for surveys..."
-          />
-      
-        <div id="surveysDiv" class="my-div">
-          
+          type="search"
+          id="surveySearch"
+          placeholder="Search by title or survey ID"
+          aria-label="Search surveys"
+        />
+      </div>
 
-          
-
-          <div id="loadingOverlay">
-           <div class="loader"></div>
-          </div>
-
-          <div id="displaySurveyAccessButtons" class="contentContainer">
-            
-            <div id="firstPersonSurveys" class="surveysDisplayDiv">
-              <h2>Personal Survey Assessments</h2>
-            </div>
-
-            <div id="thirdPersonSurveys" class="surveysDisplayDiv">
-              <h2>Peer Survey Assessments</h2>
-            </div>
-
-          </div>
-          
-        
-
+      <div id="surveysDiv" class="my-div">
+        <div id="loadingOverlay">
+          <div class="loader"></div>
         </div>
 
-        <div id="surveyAnsweringDiv" class="my-div"></div>
+        <div id="displaySurveyAccessButtons" class="contentContainer">
+          <div id="firstPersonSurveys" class="surveysDisplayDiv">
+            <div
+              class="sectionHead"
+              role="button"
+              tabindex="0"
+              aria-expanded="true"
+            >
+              <h2>Personal assessments</h2>
+              <span class="sectionProgress"></span>
+            </div>
+          </div>
+
+          <div id="thirdPersonSurveys" class="surveysDisplayDiv">
+            <div
+              class="sectionHead"
+              role="button"
+              tabindex="0"
+              aria-expanded="true"
+            >
+              <h2>Peer assessments</h2>
+              <span class="sectionProgress"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="surveyAnsweringDiv" class="my-div"></div>
     </main>
 
     <main>
-        <p id="output"></p>
+      <p id="output"></p>
     </main>
 
     <dialog id="authDialog">
       <form id="authForm">
         <h2 id="authTitle">Sign In</h2>
-        
-        <button id="googleAuthButton" type="button">Continue with Google</button>
-        <p>Sign in with Google.<br>First time users will automatically have an account created.</p>
-        
+
+        <button id="googleAuthButton" type="button">
+          Continue with Google
+        </button>
+        <p>
+          Sign in with Google.<br />First time users will automatically have an
+          account created.
+        </p>
+
         <p id="authMessage" role="status"></p>
-          <button id="closeAuthDialog" type="button">Cancel</button>
+        <button id="closeAuthDialog" type="button">Cancel</button>
       </form>
     </dialog>
 
     <script src="../classes.js"></script>
     <script src="/NormalUserWebsite/userSurveys.js"></script>
     <script src="/NormalUserWebsite/userNavigation.js"></script>
-
-</body>
+  </body>
 </html>
