@@ -777,3 +777,109 @@ main {
 .resultsBarCount {
   width: 80px;
 }
+
+.loginPage {
+  --gold: #e6b428;
+  background: radial-gradient(
+    circle at top,
+    #2a3350 0%,
+    var(--color-background) 60%
+  );
+  min-height: 100vh;
+}
+
+.loginPage header {
+  background-color: var(--color-secondary-background);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.loginHero,
+.loginCard {
+  border: 1px solid var(--gold);
+  border-radius: 16px;
+  background: linear-gradient(145deg, #16254f, var(--color-button-bg));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  color: white;
+  text-align: center;
+}
+
+.loginHero {
+  max-width: 900px;
+  margin: 48px auto 36px;
+  padding: 48px 40px;
+  width: calc(100% - 48px);
+  box-sizing: border-box;
+}
+
+.loginHero h1 {
+  margin: 0 0 16px;
+  font-size: 3.5rem;
+}
+
+.loginHero p {
+  max-width: 650px;
+  margin: 0 auto;
+  font-size: 1.25rem;
+  line-height: 1.6;
+  color: #cdd6ee;
+}
+
+.loginCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 32px;
+  max-width: 900px;
+  width: calc(100% - 48px);
+  margin: 0 auto 48px;
+}
+
+.loginCard {
+  padding: 36px 28px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.loginCard:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+}
+
+.loginCardIcon {
+  margin-bottom: 8px;
+  font-size: 2.5rem;
+}
+
+.loginCard h2 {
+  margin: 0 0 8px;
+  font-size: 2rem;
+}
+
+.loginCard p {
+  min-height: 3em;
+  margin: 0 0 24px;
+  color: #cdd6ee;
+}
+
+.loginCard button {
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.loginCard .primaryBtn {
+  border: none;
+  background-color: var(--gold);
+  color: white;
+}
+
+.loginCard .primaryBtn:hover {
+  background-color: #f2c94c;
+}
+
+.loginCard .secondaryBtn {
+  border: 2px solid var(--gold);
+  background-color: transparent;
+  color: var(--gold);
+}
+
+.loginCard .secondaryBtn:hover {
+  background-color: rgba(230, 180, 40, 0.15);
+}

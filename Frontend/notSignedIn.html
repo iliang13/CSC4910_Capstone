@@ -3,12 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="Styling.css">
+    <link rel="stylesheet" href="Styling.css" />
     <title>DataPulse360 Merrimack</title>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-    
   </head>
 
   <body>
@@ -21,49 +19,35 @@
       </div>
     </header>
 
+    <section class="loginHero">
+      <h1>Welcome</h1>
+      <p>
+        DataPulse360 is designed to streamline survey participation, enable the
+        tracking of survey completion, and provide an environment for young
+        professionals to gain insight into their capabilities.
+      </p>
+    </section>
 
-    <div id="buttonSection" style="border:none;"></div> 
-
-    <div id="mainPageContainer" class ="verticalDiv">
-      
-      <div id="homeDiv" class="my-div active" style="align-self: stretch;">
-        <div id="welcomeMessage">
-          <h1 style="font-size: 60px; margin: 0 0 10px 0;">Welcome</h1>
-          <p style="font-size: 30px; color: white; padding-left: 20px; margin: 0">
-            DataPulse360 is designed to streamline survey
-            <br />participation, enable the tracking of survey
-            <br />completion, and to provide an environment for young
-            <br />professionals to gain insight into their capabilities.
-          </p>
-        </div>
+    <section class="loginCards">
+      <div class="loginCard">
+        <div class="loginCardIcon">🎓</div>
+        <h2>Students</h2>
+        <p>Sign in with your Google account to get started.</p>
+        <button id="signIn" class="primaryBtn">Sign In</button>
+        <button id="signOut" type="button" hidden>Sign Out</button>
       </div>
 
-      <div class="horizontalDiv">
-        <div id="homeDiv" class="my-div active">
-          <div id="welcomeMessage">
-            <h1 style="font-size: 40px; margin: 0 0 10px 0;">Students!</h1>
-            <h1 style="font-size: 20px; color: white; padding-left: 20px; margin: 0">
-              Please sign in with a google account <br />below to get started!
-            </h1>
-            <button id="signIn" style="margin-top: 20px;">Sign In</button>
-            <button id="signOut" type="button" hidden style="margin-top: 20px;">Sign Out</button>
-          </div>
-        </div>
-
-        <div id="homeDiv" class="my-div active">
-          <div id="welcomeMessage">
-            <h1 style="font-size: 40px; margin: 0 0 10px 0;">Guests!</h1>
-            <h1 style="font-size: 20px; color: white; padding-left: 20px; margin: 0">
-              If you have been invited to complete 
-              <br/>a survey via an invite code click below!
-              <br><button id="peerSurvey" type="button" style="margin-top: 20px;">Guest Surveys</button>
-          </h1>
-          </div>
-        </div>
+      <div class="loginCard">
+        <div class="loginCardIcon">✉️</div>
+        <h2>Guests</h2>
+        <p>
+          Been invited to complete a survey? Continue with your invite code.
+        </p>
+        <button id="peerSurvey" type="button" class="secondaryBtn">
+          Guest Surveys
+        </button>
       </div>
-
-    </div>
-
+    </section>
     <main>
       <div id="loadingOverlay">
         <div class="loader"></div>
@@ -75,17 +59,21 @@
     <dialog id="authDialog">
       <form id="authForm">
         <h2 id="authTitle">Sign In</h2>
-        
-        <button id="googleAuthButton" type="button">Continue with Google</button>
-        <p>Sign in with Google. First time users will automatically have an account created.</p>
-        
+
+        <button id="googleAuthButton" type="button">
+          Continue with Google
+        </button>
+        <p>
+          Sign in with Google. First time users will automatically have an
+          account created.
+        </p>
+
         <p id="authMessage" role="status"></p>
-          <button id="closeAuthDialog" type="button">Cancel</button>
+        <button id="closeAuthDialog" type="button">Cancel</button>
       </form>
     </dialog>
 
     <script>
-
       const signInButton = document.getElementById("signIn");
       const signOutButton = document.getElementById("signOut");
 
@@ -107,20 +95,25 @@
         authForm.reset();
         authTitle.textContent = "Sign In";
         googleAuthButton.textContent = "Sign in with Google";
-        authMessage.textContent = authSetupState === "loading"
-          ? "Loading secure sign-in..."
-          : "";
+        authMessage.textContent =
+          authSetupState === "loading" ? "Loading secure sign-in..." : "";
         authDialog.showModal();
         if (authSetupState === "error") {
-          alert("Sign-in setup could not load. Refresh the page and try again.");
+          alert(
+            "Sign-in setup could not load. Refresh the page and try again."
+          );
         }
       }
 
       signInButton.addEventListener("click", () => openAuthDialog());
-      document.getElementById("closeAuthDialog").addEventListener("click", () => authDialog.close());
+      document
+        .getElementById("closeAuthDialog")
+        .addEventListener("click", () => authDialog.close());
 
       async function signOutCurrentSession() {
-        const { error } = await supabaseClient.auth.signOut({ scope: "global" });
+        const { error } = await supabaseClient.auth.signOut({
+          scope: "global",
+        });
         if (error) throw error;
 
         await fetch("/api/admin-session/logout", {
@@ -135,7 +128,9 @@
 
       googleAuthButton.addEventListener("click", async () => {
         if (!supabaseClient) {
-          alert("Sign-in setup could not load. Refresh the page and try again.");
+          alert(
+            "Sign-in setup could not load. Refresh the page and try again."
+          );
           return;
         }
 
@@ -188,7 +183,9 @@
           });
 
           if (!adminResponse.ok && adminResponse.status !== 403) {
-            throw new Error("Could not establish administrator session. Please sign in as an administrator.");
+            throw new Error(
+              "Could not establish administrator session. Please sign in as an administrator."
+            );
           }
 
           if (adminResponse.ok) {
@@ -206,8 +203,9 @@
           }
 
           if (welcomeMessage) {
-            welcomeMessage.querySelector("h2").textContent =
-              `Welcome Back, ${payload.user.email}`;
+            welcomeMessage.querySelector(
+              "h2"
+            ).textContent = `Welcome Back, ${payload.user.email}`;
           }
 
           if (output) {
@@ -226,19 +224,31 @@
       fetch("/api/config")
         .then(async (response) => {
           const config = await response.json();
-          if (!response.ok) throw new Error(config.error || "Authentication setup is unavailable.");
+          if (!response.ok)
+            throw new Error(
+              config.error || "Authentication setup is unavailable."
+            );
           if (!window.supabase?.createClient) {
             throw new Error("The sign-in library did not load.");
           }
-          if (typeof config.supabaseUrl !== "string" || typeof config.supabaseAnonKey !== "string") {
-            throw new Error("The server returned incomplete sign-in configuration.");
+          if (
+            typeof config.supabaseUrl !== "string" ||
+            typeof config.supabaseAnonKey !== "string"
+          ) {
+            throw new Error(
+              "The server returned incomplete sign-in configuration."
+            );
           }
-          supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
-            auth: {
-              storage: window.sessionStorage,
-              storageKey: authStorageKey,
-            },
-          });
+          supabaseClient = window.supabase.createClient(
+            config.supabaseUrl,
+            config.supabaseAnonKey,
+            {
+              auth: {
+                storage: window.sessionStorage,
+                storageKey: authStorageKey,
+              },
+            }
+          );
 
           supabaseClient.auth.onAuthStateChange((event, session) => {
             if (event === "TOKEN_REFRESHED" && session) {
@@ -247,17 +257,19 @@
                 headers: {
                   Authorization: `Bearer ${session.access_token}`,
                 },
-              }).then(async (response) => {
-                if (!response.ok && response.status !== 403) {
-                  console.error("Failed to refresh admin session.");
-                }
-              }).catch((error) => {
-                console.error("Admin session refresh failed:", error);
-              });
+              })
+                .then(async (response) => {
+                  if (!response.ok && response.status !== 403) {
+                    console.error("Failed to refresh admin session.");
+                  }
+                })
+                .catch((error) => {
+                  console.error("Admin session refresh failed:", error);
+                });
             }
           });
           const { data } = await supabaseClient.auth.getSession();
-          
+
           authSetupState = "ready";
           googleAuthButton.disabled = false;
 
@@ -267,16 +279,16 @@
           authSetupState = "error";
           googleAuthButton.disabled = true;
           console.error("Could not initialize sign-in:", err);
-          alert("Sign-in setup could not load. Refresh the page and try again.\n" + err.message);
+          alert(
+            "Sign-in setup could not load. Refresh the page and try again.\n" +
+              err.message
+          );
         });
 
-      
-        const peerSurvey = document.getElementById("peerSurvey");
-        peerSurvey.addEventListener("click", () => {
-          window.location.href = "/inviteeHome";
-        });
-
-
+      const peerSurvey = document.getElementById("peerSurvey");
+      peerSurvey.addEventListener("click", () => {
+        window.location.href = "/inviteeHome";
+      });
     </script>
   </body>
 </html>
