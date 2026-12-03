@@ -29,6 +29,20 @@ function downloadResultsCsv() {
   a.click();
   URL.revokeObjectURL(url);
 }
+// Turns { "3": 2, "5": 1 } into "Peer average 3.7 from 3 responses".
+function describePeerAnswers(counts) {
+  let total = 0;
+  let sum = 0;
+  for (const [answer, n] of Object.entries(counts || {})) {
+    total += n;
+    sum += Number(answer) * n;
+  }
+  if (total === 0) return "No peer responses yet";
+  return `Peer average ${(sum / total).toFixed(1)} from ${total} ${
+    total === 1 ? "response" : "responses"
+  }`;
+}
+
 function showEmptyState(list, title, text, withButton = false) {
   list.replaceChildren();
 
@@ -150,8 +164,15 @@ async function loadMyResponses() {
         const row = document.createElement("div");
         row.className = "resultRow";
 
-        const question = document.createElement("span");
-        question.textContent = q.questionText;
+        const question = document.createElement("div");
+        const questionText = document.createElement("span");
+        questionText.textContent = q.questionText;
+        const peer = document.createElement("small");
+        peer.className = "resultPeer";
+        peer.textContent = describePeerAnswers(
+          item.peerAnswers?.[`question_${i + 1}`]
+        );
+        question.append(questionText, peer);
 
         const answer = document.createElement("span");
         answer.className = "resultAnswer";

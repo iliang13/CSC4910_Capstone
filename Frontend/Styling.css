@@ -445,6 +445,13 @@ main {
   border-bottom: none;
 }
 
+.resultPeer {
+  display: block;
+  margin-top: 4px;
+  color: #aab3c8;
+  font-size: 0.85rem;
+}
+
 .resultAnswer {
   min-width: 36px;
   padding: 4px 12px;

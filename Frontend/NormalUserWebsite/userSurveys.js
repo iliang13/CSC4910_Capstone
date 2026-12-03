@@ -6,7 +6,6 @@ const surveyAccessDisplay = document.getElementById(
 const firstPersonSurveys = document.getElementById("firstPersonSurveys");
 const thirdPersonSurveys = document.getElementById("thirdPersonSurveys");
 
-
 let currentSurveyID = null;
 
 document.addEventListener("click", (event) => {
@@ -17,9 +16,7 @@ document.addEventListener("click", (event) => {
       return;
     }
     // Check whether the click was on a button that opens a popup
-    if (
-      event.target.closest(".inviteButton")
-    ) {
+    if (event.target.closest(".inviteButton")) {
       return;
     }
     popup.hidePopover();
@@ -51,11 +48,13 @@ async function loadSurveys() {
     }
     const surveys = await response.json();
 
-    firstPersonSurveys.querySelectorAll(".SurveyAccessDiv")
-    .forEach(div => div.remove());
-    
-    thirdPersonSurveys.querySelectorAll(".SurveyAccessDiv")
-    .forEach(div => div.remove());
+    firstPersonSurveys
+      .querySelectorAll(".SurveyAccessDiv")
+      .forEach((div) => div.remove());
+
+    thirdPersonSurveys
+      .querySelectorAll(".SurveyAccessDiv")
+      .forEach((div) => div.remove());
 
     surveys.forEach((survey) => {
       //title, ID, pov, answered, questionsList
@@ -91,7 +90,7 @@ async function loadSurveys() {
         survey.title,
         survey.survey_id,
         "1",
-        false,
+        survey.alreadyAnswered === true,
         survey.questions,
         survey.inviterEmail
       );
@@ -111,37 +110,79 @@ function clearSurvey() {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
-    const loadingOverlay = document.getElementById("loadingOverlay");
+  const loadingOverlay = document.getElementById("loadingOverlay");
 
-    loadingOverlay.style.display = "flex";
+  loadingOverlay.style.display = "flex";
 
-    try {
-        await loadSurveys();
-    } finally {
-        loadingOverlay.style.display = "none";
-    }
+  try {
+    await loadSurveys();
+  } finally {
+    loadingOverlay.style.display = "none";
+    updateSectionSummary(firstPersonSurveys);
+    updateSectionSummary(thirdPersonSurveys);
+  }
 });
 
-//Collapsing Divs Function(s)
-let firstPersonCollapsed = false;
-let thirdPersonCollapsed = false;
+//Collapsing sections
+const sectionEmptyText = {
+  firstPersonSurveys: "No surveys are assigned to you yet.",
+  thirdPersonSurveys:
+    "When someone invites you to answer a survey about them, it will show up here.",
+};
 
-function toggleSurveyVisibility(surveyDiv, isCollapsed) {
-  surveyDiv.querySelectorAll(".SurveyAccessDiv").forEach(survey => {
-    survey.style.display = isCollapsed ? "none" : "";
-  });
+function toggleSection(section) {
+  const collapsed = !section.classList.contains("collapsed");
+  section.classList.toggle("collapsed", collapsed);
+  section
+    .querySelector(".sectionHead")
+    .setAttribute("aria-expanded", String(!collapsed));
+  section
+    .querySelectorAll(".SurveyAccessDiv, .sectionEmpty")
+    .forEach((el) => (el.hidden = collapsed));
 }
 
-firstPersonSurveys.addEventListener("click", (clickEvent) => {
-  if (clickEvent.target.closest(".SurveyAccessDiv")) return;
-  
-  firstPersonCollapsed = !firstPersonCollapsed;
-  toggleSurveyVisibility(firstPersonSurveys, firstPersonCollapsed);
+[firstPersonSurveys, thirdPersonSurveys].forEach((section) => {
+  const head = section.querySelector(".sectionHead");
+  head.addEventListener("click", () => toggleSection(section));
+  head.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      toggleSection(section);
+    }
+  });
 });
 
-thirdPersonSurveys.addEventListener("click", (clickEvent) => {
-  if (clickEvent.target.closest(".SurveyAccessDiv")) return;
+// "2 of 5 completed" with one tick per survey, plus an empty message.
+function updateSectionSummary(section) {
+  const cards = [...section.querySelectorAll(".SurveyAccessDiv")];
+  const done = cards.filter((card) => card.dataset.answered === "true").length;
+  const progress = section.querySelector(".sectionProgress");
+  progress.replaceChildren();
 
-  thirdPersonCollapsed = !thirdPersonCollapsed;
-  toggleSurveyVisibility(thirdPersonSurveys, thirdPersonCollapsed);
-});
+  if (cards.length > 0) {
+    const ticks = document.createElement("span");
+    ticks.classList.add("progressTicks");
+    ticks.setAttribute("aria-hidden", "true");
+    cards.forEach((card) => {
+      const tick = document.createElement("i");
+      if (card.dataset.answered === "true") tick.classList.add("done");
+      ticks.appendChild(tick);
+    });
+    const text = document.createElement("span");
+    text.textContent = `${done} of ${cards.length} completed`;
+    progress.append(ticks, text);
+  }
+
+  let empty = section.querySelector(".sectionEmpty");
+  if (cards.length === 0) {
+    if (!empty) {
+      empty = document.createElement("p");
+      empty.classList.add("sectionEmpty");
+      empty.textContent = sectionEmptyText[section.id];
+      section.appendChild(empty);
+    }
+    empty.hidden = section.classList.contains("collapsed");
+  } else if (empty) {
+    empty.remove();
+  }
+}

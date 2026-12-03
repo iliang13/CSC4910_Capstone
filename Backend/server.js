@@ -330,7 +330,9 @@ app.get("/user/myResponses", async (req, res) => {
 
     const { data: responses, error } = await supabaseServiceClient
       .from("survey_responses")
-      .select("SurveyID, OriginalUserAnswers")
+      .select(
+        "SurveyID, OriginalUserAnswers, AggregateInviteeAnswers, InviteesWhoHaveAnswered"
+      )
       .eq("OriginalUserID", authData.user.id);
     if (error)
       return res.status(500).json({ message: "Failed to load responses." });
@@ -354,6 +356,9 @@ app.get("/user/myResponses", async (req, res) => {
           title: s?.title,
           questions: s?.questions || [],
           answers: r.OriginalUserAnswers,
+          // { question_1: { "3": 2, "5": 1 } } = counts of each answer from peers
+          peerAnswers: r.AggregateInviteeAnswers || {},
+          peersAnswered: (r.InviteesWhoHaveAnswered || []).length,
         };
       })
     );
@@ -1320,7 +1325,7 @@ app.get("/user/loadSurveys2", async (req, res) => {
     const { data: InvitedSurveys, error: invitedError } =
       await supabaseServiceClient
         .from("survey_responses")
-        .select("SurveyID, OriginalUserID")
+        .select("SurveyID, OriginalUserID, InviteesWhoHaveAnswered")
         .contains("Invitees", JSON.stringify([user.id]));
 
     if (invitedError) {
@@ -1348,6 +1353,9 @@ app.get("/user/loadSurveys2", async (req, res) => {
 
         return {
           surveyID: survey.SurveyID,
+          alreadyAnswered: (survey.InviteesWhoHaveAnswered || []).includes(
+            user.id
+          ),
           inviterEmail:
             inviterError || !inviter?.user
               ? "Unknown user"
@@ -1381,7 +1389,11 @@ app.get("/user/loadSurveys2", async (req, res) => {
         (s) => s.surveyID === survey.survey_id
       );
 
-      return { ...survey, inviterEmail: inviter?.inviterEmail };
+      return {
+        ...survey,
+        inviterEmail: inviter?.inviterEmail,
+        alreadyAnswered: inviter?.alreadyAnswered === true,
+      };
     });
 
     res.json(surveysWithInviters);
