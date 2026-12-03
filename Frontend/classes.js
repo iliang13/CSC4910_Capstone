@@ -169,6 +169,76 @@ class BlankSurveyQuestion {
   }
 }
 
+// Builds the shared card layout: title, optional "invited by", survey ID,
+// optional completion chip on the left, an empty actions area on the right.
+function buildSurveyCardBase(
+  div,
+  { title, ID, answered, invitedBy, showStatus }
+) {
+  const info = document.createElement("div");
+  info.classList.add("surveyInfo");
+
+  // filterSurveys() searches the first <label> in the card, so keep the title first.
+  const nameLabel = document.createElement("label");
+  nameLabel.classList.add("surveyTitle");
+  nameLabel.textContent = title;
+  info.appendChild(nameLabel);
+
+  if (invitedBy) {
+    const invitedByLabel = document.createElement("label");
+    invitedByLabel.classList.add("surveyInvitedBy");
+    invitedByLabel.textContent = `Invited by ${invitedBy}`;
+    info.appendChild(invitedByLabel);
+  }
+
+  const meta = document.createElement("div");
+  meta.classList.add("surveyMeta");
+
+  const IDLabel = document.createElement("label");
+  IDLabel.classList.add("surveyId");
+  IDLabel.textContent = `Survey ID ${ID}`;
+  meta.appendChild(IDLabel);
+
+  let answeredLabel = null;
+  if (showStatus) {
+    answeredLabel = document.createElement("label");
+    answeredLabel.classList.add("statusChip");
+    const isDone = answered === true;
+    answeredLabel.classList.toggle("isDone", isDone);
+    answeredLabel.textContent = isDone ? "Completed" : "Not completed";
+  }
+  if (answeredLabel) meta.appendChild(answeredLabel);
+  info.appendChild(meta);
+
+  const actions = document.createElement("div");
+  actions.classList.add("surveyActions");
+
+  div.appendChild(info);
+  div.appendChild(actions);
+
+  return { nameLabel, IDLabel, answeredLabel, actions };
+}
+
+// Fills and opens the "invite by email" popover.
+function showInvitePopup(popup, title, emailInput, submitButton) {
+  const heading = document.createElement("h3");
+  heading.textContent = `Invite to ${title}`;
+
+  const field = document.createElement("label");
+  field.textContent = "Invitee's email address";
+  emailInput.type = "email";
+  emailInput.placeholder = "name@example.com";
+  emailInput.autocomplete = "off";
+  field.appendChild(emailInput);
+
+  submitButton.textContent = "Send invitation";
+
+  popup.replaceChildren(heading, field, submitButton);
+  document.body.appendChild(popup);
+  if (!popup.matches(":popover-open")) popup.showPopover();
+  emailInput.focus();
+}
+
 class surveyAccessButton {
   constructor(title, ID, pov, answered, questionsList, codes = []) {
     this.div = document.createElement("div");
@@ -178,42 +248,103 @@ class surveyAccessButton {
     this.div.dataset.answered = answered;
     this.div.dataset.questions = questionsList;
 
-    this.nameLabel = document.createElement("label");
-    this.nameLabel.textContent = title;
-
-    this.IDLabel = document.createElement("label");
-    this.IDLabel.textContent = `Survey ID: ${ID}`;
-
-    this.answeredLabel = document.createElement("label");
-    if (answered === true) {
-      this.answeredLabel.textContent = "This survey has been completed.";
-    } else {
-      this.answeredLabel.textContent = "This survey has not been completed.";
-    }
-
-    this.inviteButton = document.createElement("button");
-    this.inviteButton.textContent = "Invite Participants";
-    this.inviteButton.classList.add("inviteButton");
+    const base = buildSurveyCardBase(this.div, {
+      title,
+      ID,
+      answered,
+      showStatus: true,
+    });
+    this.nameLabel = base.nameLabel;
+    this.IDLabel = base.IDLabel;
+    this.answeredLabel = base.answeredLabel;
 
     this.viewButton = document.createElement("button");
-    this.viewButton.textContent = "View Survey";
+    this.viewButton.textContent = "View survey";
+    this.viewButton.classList.add("primaryAction");
+
+    this.inviteButton = document.createElement("button");
+    this.inviteButton.textContent = "Invite participants";
+    this.inviteButton.classList.add("inviteButton");
 
     this.inviteCodesDropdown = document.createElement("details");
     this.inviteCodesDropdown.classList.add("inviteCodesDropdown");
 
     this.inviteCodesSummary = document.createElement("summary");
-    this.inviteCodesSummary.textContent = "Guest Invite Codes";
+    this.inviteCodesSummary.textContent = "Guest invite codes";
     this.inviteCodesDropdown.appendChild(this.inviteCodesSummary);
 
     this.inviteCodeList = document.createElement("div");
     this.displayInviteCodes = (codes) => {
       this.inviteCodeList.replaceChildren();
 
+      if (!codes || codes.length === 0) {
+        const none = document.createElement("p");
+        none.classList.add("noCodes");
+        none.textContent = "No codes yet.";
+        this.inviteCodeList.appendChild(none);
+        return;
+      }
+
       codes.forEach((code) => {
-        const codeLabel = document.createElement("p");
-        codeLabel.textContent = code;
-        this.inviteCodeList.appendChild(codeLabel);
+        const row = document.createElement("p");
+        row.classList.add("codeRow");
+
+        const codeText = document.createElement("span");
+        codeText.textContent = code;
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.classList.add("codeDelete");
+        deleteButton.textContent = "×";
+        deleteButton.title = "Delete this code";
+        deleteButton.setAttribute("aria-label", `Delete code ${code}`);
+        deleteButton.addEventListener("click", () =>
+          this.deleteCode(code, deleteButton)
+        );
+
+        row.append(codeText, deleteButton);
+        this.inviteCodeList.appendChild(row);
       });
+    };
+
+    this.deleteCode = async (code, button) => {
+      const {
+        data: { session },
+        error,
+      } = await supabaseClient.auth.getSession();
+
+      if (error || !session) {
+        alert("Please sign in to proceed.");
+        return;
+      }
+
+      button.disabled = true;
+      try {
+        const response = await fetch("/user/deleteInviteCode", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({ surveyID: ID, code }),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          alert(result.message || result.error || JSON.stringify(result));
+          // The code is already gone (e.g. used by a guest), so refresh the list.
+          if (result.inviteCodes) this.displayInviteCodes(result.inviteCodes);
+          else button.disabled = false;
+          return;
+        }
+
+        this.displayInviteCodes(result.inviteCodes);
+      } catch (error) {
+        console.error("Error deleting invite code:", error);
+        alert("Could not contact the server");
+        button.disabled = false;
+      }
     };
     this.displayInviteCodes(codes);
 
@@ -221,7 +352,7 @@ class surveyAccessButton {
     this.inviteCodesMenu.classList.add("inviteCodesMenu");
 
     this.createCodeButton = document.createElement("button");
-    this.createCodeButton.textContent = "Generate Invite Code\n(Single Use)";
+    this.createCodeButton.textContent = "Generate single-use code";
     this.createCodeButton.addEventListener("click", async () => {
       const {
         data: { session },
@@ -264,32 +395,9 @@ class surveyAccessButton {
     this.inviteCodesMenu.appendChild(this.createCodeButton);
     this.inviteCodesDropdown.appendChild(this.inviteCodesMenu);
 
-    this.horizontalDiv = document.createElement("div");
-    this.horizontalDiv.classList.add("horizontalDiv");
-
-    this.verticalDiv1 = document.createElement("div");
-    this.verticalDiv1.classList.add("verticalDiv");
-
-    this.verticalDiv2 = document.createElement("div");
-    this.verticalDiv2.classList.add("verticalDiv");
-
-    this.div.appendChild(this.horizontalDiv);
-    this.horizontalDiv.appendChild(this.verticalDiv1);
-    this.horizontalDiv.appendChild(this.verticalDiv2);
-
-    this.verticalDiv1.appendChild(this.nameLabel);
-    this.verticalDiv1.appendChild(this.IDLabel);
-    this.verticalDiv1.appendChild(this.answeredLabel);
-    this.verticalDiv1.style.alignItems = "flex-start";
-    this.verticalDiv1.style.justifyContent = "center";
-    this.verticalDiv1.style.paddingLeft = "10px";
-
-    this.verticalDiv2.appendChild(this.viewButton);
-    this.verticalDiv2.appendChild(this.inviteButton);
-    this.verticalDiv2.appendChild(this.inviteCodesDropdown);
-    this.verticalDiv2.style.alignItems = "flex-end";
-    this.verticalDiv2.style.justifyContent = "center";
-    this.verticalDiv2.style.paddingRight = "10px";
+    base.actions.appendChild(this.viewButton);
+    base.actions.appendChild(this.inviteButton);
+    base.actions.appendChild(this.inviteCodesDropdown);
 
     this.emailInput = document.createElement("input");
     this.popup = document.createElement("div");
@@ -297,15 +405,10 @@ class surveyAccessButton {
     this.popup.setAttribute("popover", "manual");
 
     this.submitButton = document.createElement("button");
-    this.submitButton.textContent = "Invite";
+    this.submitButton.textContent = "Send invitation";
 
     this.inviteButton.addEventListener("click", () => {
-
-      this.popup.textContent = "Invitees Email Address: ";
-      this.popup.appendChild(this.emailInput);
-      this.popup.appendChild(this.submitButton);
-      document.body.appendChild(this.popup);
-      this.popup.showPopover();
+      showInvitePopup(this.popup, title, this.emailInput, this.submitButton);
     });
 
     this.submitButton.addEventListener("click", async () => {
@@ -369,46 +472,21 @@ class peerSurveyAccessButton {
     this.div.dataset.questions = questionsList;
     this.div.dataset.inviterEmail = inviterEmail;
 
-    this.nameLabel = document.createElement("label");
-    this.nameLabel.textContent = `${title}\nInvited By: ${inviterEmail})`;
-
-    this.IDLabel = document.createElement("label");
-    this.IDLabel.textContent = `Survey ID: ${ID}`;
-
-    this.answeredLabel = document.createElement("label");
-    if (answered === true) {
-      this.answeredLabel.textContent = "This survey has been completed.";
-    } else {
-      this.answeredLabel.textContent = "This survey has not been completed.";
-    }
+    const base = buildSurveyCardBase(this.div, {
+      title,
+      ID,
+      answered,
+      invitedBy: inviterEmail,
+      showStatus: true,
+    });
+    this.nameLabel = base.nameLabel;
+    this.IDLabel = base.IDLabel;
+    this.answeredLabel = base.answeredLabel;
 
     this.viewButton = document.createElement("button");
-    this.viewButton.textContent = "View Survey";
-
-    this.horizontalDiv = document.createElement("div");
-    this.horizontalDiv.classList.add("horizontalDiv");
-
-    this.verticalDiv1 = document.createElement("div");
-    this.verticalDiv1.classList.add("verticalDiv");
-
-    this.verticalDiv2 = document.createElement("div");
-    this.verticalDiv2.classList.add("verticalDiv");
-
-    this.div.appendChild(this.horizontalDiv);
-    this.horizontalDiv.appendChild(this.verticalDiv1);
-    this.horizontalDiv.appendChild(this.verticalDiv2);
-
-    this.verticalDiv1.appendChild(this.nameLabel);
-    this.verticalDiv1.appendChild(this.IDLabel);
-    this.verticalDiv1.appendChild(this.answeredLabel);
-    this.verticalDiv1.style.alignItems = "flex-start";
-    this.verticalDiv1.style.justifyContent = "center";
-    this.verticalDiv1.style.paddingLeft = "10px";
-
-    this.verticalDiv2.appendChild(this.viewButton);
-    this.verticalDiv2.style.alignItems = "flex-end";
-    this.verticalDiv2.style.justifyContent = "center";
-    this.verticalDiv2.style.paddingRight = "10px";
+    this.viewButton.textContent = "View survey";
+    this.viewButton.classList.add("primaryAction");
+    base.actions.appendChild(this.viewButton);
 
     this.viewButton.addEventListener("click", async () => {
       openSurveyWindow(ID, "1", questionsList, title);
@@ -419,53 +497,37 @@ class peerSurveyAccessButton {
 class adminSurveyAccessButton {
   constructor(title, ID, pov, answered, questionsList) {
     this.div = document.createElement("div");
-    this.div.classList.add("SurveyAccessDiv");
+    this.div.classList.add("SurveyAccessDiv", "isAdmin");
     this.div.dataset.surveyID = ID;
     this.div.dataset.pov = pov;
     this.div.dataset.answered = answered;
     this.div.dataset.questions = questionsList;
 
-    this.nameLabel = document.createElement("label");
-    this.nameLabel.textContent = title;
-
-    this.IDLabel = document.createElement("label");
-    this.IDLabel.textContent = `Survey ID: ${ID}`;
-
-    this.inviteButton = document.createElement("button");
-    this.inviteButton.textContent = "Invite Participants";
-    this.inviteButton.classList.add("inviteButton");
+    // Admins don't answer these surveys, so there is no completion status.
+    const base = buildSurveyCardBase(this.div, {
+      title,
+      ID,
+      answered,
+      showStatus: false,
+    });
+    this.nameLabel = base.nameLabel;
+    this.IDLabel = base.IDLabel;
 
     this.viewButton = document.createElement("button");
-    this.viewButton.textContent = "View Survey";
+    this.viewButton.textContent = "View survey";
+    this.viewButton.classList.add("primaryAction");
+
+    this.inviteButton = document.createElement("button");
+    this.inviteButton.textContent = "Invite participants";
+    this.inviteButton.classList.add("inviteButton");
 
     this.deleteButton = document.createElement("button");
-    this.deleteButton.textContent = "Delete Survey";
+    this.deleteButton.textContent = "Delete survey";
+    this.deleteButton.classList.add("dangerAction");
 
-    this.horizontalDiv = document.createElement("div");
-    this.horizontalDiv.classList.add("horizontalDiv");
-
-    this.verticalDiv1 = document.createElement("div");
-    this.verticalDiv1.classList.add("verticalDiv");
-
-    this.verticalDiv2 = document.createElement("div");
-    this.verticalDiv2.classList.add("verticalDiv");
-
-    this.div.appendChild(this.horizontalDiv);
-    this.horizontalDiv.appendChild(this.verticalDiv1);
-    this.horizontalDiv.appendChild(this.verticalDiv2);
-
-    this.verticalDiv1.appendChild(this.nameLabel);
-    this.verticalDiv1.appendChild(this.IDLabel);
-    this.verticalDiv1.style.alignItems = "flex-start";
-    this.verticalDiv1.style.justifyContent = "center";
-    this.verticalDiv1.style.paddingLeft = "10px";
-
-    this.verticalDiv2.appendChild(this.viewButton);
-    this.verticalDiv2.appendChild(this.inviteButton);
-    this.verticalDiv2.appendChild(this.deleteButton);
-    this.verticalDiv2.style.alignItems = "flex-end";
-    this.verticalDiv2.style.justifyContent = "center";
-    this.verticalDiv2.style.paddingRight = "10px";
+    base.actions.appendChild(this.viewButton);
+    base.actions.appendChild(this.inviteButton);
+    base.actions.appendChild(this.deleteButton);
 
     this.emailInput = document.createElement("input");
     this.popup = document.createElement("div");
@@ -473,14 +535,10 @@ class adminSurveyAccessButton {
     this.popup.setAttribute("popover", "manual");
 
     this.submitButton = document.createElement("button");
-    this.submitButton.textContent = "Invite";
+    this.submitButton.textContent = "Send invitation";
 
     this.inviteButton.addEventListener("click", () => {
-      this.popup.textContent = "Invitees Email Address: ";
-      this.popup.appendChild(this.emailInput);
-      this.popup.appendChild(this.submitButton);
-      document.body.appendChild(this.popup);
-      this.popup.showPopover();
+      showInvitePopup(this.popup, title, this.emailInput, this.submitButton);
     });
 
     this.submitButton.addEventListener("click", async () => {

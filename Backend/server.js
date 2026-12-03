@@ -1842,6 +1842,78 @@ app.post("/user/generateInviteCode", async (req, res) => {
   }
 });
 
+app.post("/user/deleteInviteCode", async (req, res) => {
+  try {
+    const authorization = req.get("authorization");
+
+    const accessToken = authorization?.startsWith("Bearer ")
+      ? authorization.slice("Bearer ".length)
+      : null;
+
+    if (!accessToken) {
+      return res.status(401).json({ error: "Authentication required." });
+    }
+    const { data, error } = await supabaseAuthClient.auth.getUser(accessToken);
+
+    if (error || !data.user) {
+      return res.status(401).json({ error: "Invalid session." });
+    }
+
+    const user = data.user;
+    const { surveyID, code } = req.body;
+
+    if (!surveyID || typeof code !== "string" || !code.trim()) {
+      return res.status(400).json({ error: "Missing surveyID or code." });
+    }
+
+    // Only the survey's owner can see its row, so this also checks ownership.
+    const { data: surveyResponse, error: fetchError } =
+      await supabaseServiceClient
+        .from("survey_responses")
+        .select("InviteCode")
+        .eq("SurveyID", surveyID)
+        .eq("OriginalUserID", user.id)
+        .single();
+
+    if (fetchError) {
+      if (fetchError.code === "PGRST116") {
+        return res.status(404).json({ error: "Survey not found." });
+      }
+      throw fetchError;
+    }
+
+    const existingCodes = Array.isArray(surveyResponse.InviteCode)
+      ? surveyResponse.InviteCode
+      : [];
+
+    if (!existingCodes.includes(code)) {
+      return res.status(404).json({
+        error: "That code no longer exists. It may have already been used.",
+        inviteCodes: existingCodes,
+      });
+    }
+
+    const updatedCodes = existingCodes.filter((existing) => existing !== code);
+    const { error: updateError } = await supabaseServiceClient
+      .from("survey_responses")
+      .update({ InviteCode: updatedCodes })
+      .eq("SurveyID", surveyID)
+      .eq("OriginalUserID", user.id);
+
+    if (updateError) {
+      throw updateError;
+    }
+
+    return res.json({
+      success: true,
+      inviteCodes: updatedCodes,
+    });
+  } catch (error) {
+    console.error("Error deleting invite code:", error);
+    return res.status(500).json({ error: "Failed to delete invite code" });
+  }
+});
+
 const port = process.env.PORT || 3000;
 app.listen(port, () => {
   console.log(`Server running on port ${port}`);

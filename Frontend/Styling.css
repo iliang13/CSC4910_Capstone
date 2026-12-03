@@ -884,6 +884,12 @@ main {
   background-color: rgba(230, 180, 40, 0.15);
 }
 
+/* ==========================================================
+   View Surveys page (user + admin)
+   Scoped to body.surveysPage so other pages keep their look.
+   Gold = needs action, green = done.
+   ========================================================== */
+
 .surveysPage {
   --sv-bg: #1f232d;
   --sv-surface: #292f3e;
@@ -907,6 +913,8 @@ main {
   margin: 0 auto;
   padding: 28px 24px 8px;
 }
+
+/* ---------- toolbar: search (+ create on admin) ---------- */
 
 .surveysPage .surveyToolbar {
   display: flex;
@@ -941,6 +949,8 @@ main {
   outline: 2px solid var(--sv-gold);
   outline-offset: 2px;
 }
+
+/* ---------- containers: drop the nested boxes and hover flashes ---------- */
 
 .surveysPage .my-div {
   padding: 0;
@@ -1082,6 +1092,7 @@ main {
   transition: background-color 0.15s, border-color 0.15s;
 }
 
+/* status rail down the left edge: gold = not completed, green = completed */
 .surveysPage .SurveyAccessDiv::before {
   content: "";
   position: absolute;
@@ -1168,6 +1179,8 @@ main {
   color: var(--sv-done);
 }
 
+/* ---------- actions ---------- */
+
 .surveysPage .surveyActions {
   display: flex;
   flex: 0 1 auto;
@@ -1244,6 +1257,8 @@ main {
   cursor: not-allowed;
 }
 
+/* ---------- guest code dropdown ---------- */
+
 .surveysPage .inviteCodesDropdown {
   position: relative;
   width: auto;
@@ -1305,6 +1320,32 @@ main {
   letter-spacing: 0.06em;
 }
 
+.surveysPage .inviteCodesMenu .codeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.surveysPage .inviteCodesMenu .codeRow button.codeDelete {
+  flex: none;
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  color: var(--sv-muted);
+  font-size: 1.2rem;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.surveysPage .inviteCodesMenu .codeRow button.codeDelete:hover {
+  background: rgba(255, 138, 128, 0.14);
+  color: var(--sv-danger);
+}
+
 .surveysPage .inviteCodesMenu p:nth-child(odd) {
   background: rgba(255, 255, 255, 0.04);
 }
@@ -1321,6 +1362,8 @@ main {
   margin-top: 6px;
   text-decoration: none;
 }
+
+/* ---------- invite popup ---------- */
 
 .surveysPage .surveyPopup {
   align-items: stretch;
@@ -1379,6 +1422,8 @@ main {
   background: #f2c94c;
   transform: none;
 }
+
+/* ---------- small screens ---------- */
 
 @media (max-width: 640px) {
   .surveysPage main {
