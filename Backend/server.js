@@ -119,10 +119,10 @@ app.use("/admin", requireAdmin);
 
 app.use((req, res, next) => {
   const adminPages = [
-    "/AdminWebsite/adminHome.html",
-    "/AdminWebsite/adminSurveys.html",
-    "/AdminWebsite/adminResults.html",
-    "/AdminWebsite/adminInvites.html",
+    "/adminwebsite/adminhome.html",
+    "/adminwebsite/adminsurveys.html",
+    "/adminwebsite/adminresults.html",
+    "/adminwebsite/admininvites.html",
   ];
 
   let requestPath;
@@ -1621,18 +1621,22 @@ app.post("/user/loadInviteesTab", async (req, res) => {
         error || !data?.user ? "Unknown user" : data.user.email;
     }
 
+    const minCompletedShowNames = 3;
     const processedSurveys = surveys.map((survey) => {
       const matchingSurvey = surveyDetails.find(
         (details) => details.survey_id === survey.SurveyID
       );
 
+      const answered = survey.InviteesWhoHaveAnswered || [];
+      const unanswered = survey.Invitees || [];
+      const hidden = answered.length < minCompletedShowNames;
       return {
         title: matchingSurvey ? matchingSurvey.title : "Unknown Survey",
-        answeredList: (survey.InviteesWhoHaveAnswered || []).map(
-          (id) => inviteeEmails[id]
-        ),
-
-        unansweredList: (survey.Invitees || []).map((id) => inviteeEmails[id]),
+        hidden,
+        completedCount: answered.length,
+        inviteeCount: answered.length + unanswered.length,
+        answeredList: hidden ? [] : answered.map((id) => inviteeEmails[id]),
+        unansweredList: hidden ? [] : unanswered.map((id) => inviteeEmails[id]),
       };
     });
     return res.status(200).json(processedSurveys);
